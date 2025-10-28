@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InfoHUD Control Center</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>InfoHUD Control Center</h1>
+            <div class="header-stats">
+                <span id="display-count">0 Displays Connected</span>
+                <span id="last-update">Last Update: Never</span>
+                <a href="#" onclick="openGlobalSettings()" class="settings-link">⚙️ Global Settings</a>
+            </div>
+        </header>
+
+        <main>
+            <!-- Flash Message Section -->
+            <section class="flash-message-section">
+                <h2>Broadcast Flash Message</h2>
+                <div class="flash-controls">
+                    <input type="text" id="flash-message" placeholder="Enter message to display on all screens">
+                    <input type="number" id="flash-duration" value="30" min="5" max="300">
+                    <button onclick="sendFlashMessage('all')">Send to All</button>
+                </div>
+            </section>
+
+            <!-- Display Grid -->
+            <section class="displays-section">
+                <h2>Connected Displays</h2>
+                <div id="displays-grid" class="displays-grid">
+                    <!-- Display cards will be dynamically inserted here -->
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Display Detail Modal -->
+    <div id="display-modal" class="modal display-modal">
+        <div class="modal-content display-modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div class="display-header">
+                <h2 id="modal-display-name">Display Details</h2>
+                <div class="display-info-bar">
+                    <span><strong>ID:</strong> <span id="modal-display-id"></span></span>
+                    <span><strong>Resolution:</strong> <span id="modal-display-resolution"></span></span>
+                    <span><strong>Last Seen:</strong> <span id="modal-display-lastseen"></span></span>
+                    <span><strong>Content:</strong> <span id="modal-display-content"></span></span>
+                </div>
+            </div>
+            
+            <div class="display-preview-large">
+                <img id="display-preview-img" src="" alt="Current Display">
+                <button class="refresh-preview" onclick="refreshDisplayPreview()" title="Refresh Image">🔄</button>
+            </div>
+            
+            <div class="display-footer">
+                <button class="toggle-controls" onclick="toggleDisplayControls()">▲ Show Controls</button>
+                <div id="display-controls-panel" class="display-controls-panel" style="display: none;">
+                    <div class="controls-grid">
+                        <!-- Quick Content Selection -->
+                        <div class="control-section">
+                            <h4>Quick Content</h4>
+                            <div class="control-buttons">
+                                <button onclick="setDisplayContent('weather')">Weather</button>
+                                <button onclick="setDisplayContent('stocks')">Stocks</button>
+                                <button onclick="setDisplayContent('news')">News</button>
+                                <button onclick="setDisplayContent('images')">Images</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Orientation Control -->
+                        <div class="control-section">
+                            <h4>Orientation</h4>
+                            <div class="control-buttons">
+                                <button onclick="setDisplayOrientation('auto')" id="orient-auto">Auto</button>
+                                <button onclick="setDisplayOrientation('portrait')" id="orient-portrait">Portrait</button>
+                                <button onclick="setDisplayOrientation('landscape')" id="orient-landscape">Landscape</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Flash Message -->
+                        <div class="control-section">
+                            <h4>Flash Message</h4>
+                            <div class="flash-controls">
+                                <input type="text" id="modal-flash-message" placeholder="Enter message">
+                                <button onclick="sendFlashToDisplay()">Send</button>
+                            </div>
+                        </div>
+                        
+                        <!-- System Controls -->
+                        <div class="control-section">
+                            <h4>System</h4>
+                            <div class="control-buttons">
+                                <button onclick="openDisplaySettings()" style="background-color: #5856d6;">⚙️ Settings</button>
+                                <button onclick="resetDisplay()" style="background-color: #ff3b30;">↻ Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Settings Modal -->
+    <div id="global-settings-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeGlobalSettingsModal()">&times;</span>
+            <h2>Global Settings</h2>
+            <div class="modal-body">
+                <div class="settings-form">
+                    <h3>Weather API</h3>
+                    <div class="setting-item">
+                        <label for="global-weather-api">Weather API Provider</label>
+                        <select id="global-weather-api">
+                            <option value="python-weather">Python Weather (Default)</option>
+                            <option value="openweather">OpenWeatherMap</option>
+                            <option value="weatherapi">WeatherAPI</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label for="global-weather-key">API Key (if required)</label>
+                        <input type="text" id="global-weather-key" placeholder="Enter API key">
+                    </div>
+                    
+                    <h3>Stock Market API</h3>
+                    <div class="setting-item">
+                        <label for="global-stocks-api">Stock API Provider</label>
+                        <select id="global-stocks-api">
+                            <option value="yfinance">Yahoo Finance (Default)</option>
+                            <option value="alphavantage">Alpha Vantage</option>
+                            <option value="finnhub">Finnhub</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label for="global-stocks-key">API Key (if required)</label>
+                        <input type="text" id="global-stocks-key" placeholder="Enter API key">
+                    </div>
+                    
+                    <h3>News Sources</h3>
+                    <div class="setting-item">
+                        <label>Available News Sources</label>
+                        <div class="news-sources-list">
+                            <div class="news-source-item">
+                                <label><input type="checkbox" name="global-news-source" value="nytimes" checked> NY Times (RSS)</label>
+                            </div>
+                            <div class="news-source-item">
+                                <label><input type="checkbox" name="global-news-source" value="bbc" checked> BBC (RSS)</label>
+                            </div>
+                            <div class="news-source-item">
+                                <label><input type="checkbox" name="global-news-source" value="cnn" checked> CNN (RSS)</label>
+                            </div>
+                            <div class="news-source-item">
+                                <label><input type="checkbox" name="global-news-source" value="reuters" checked> Reuters (RSS)</label>
+                            </div>
+                            <div class="news-source-item">
+                                <label><input type="checkbox" name="global-news-source" value="hackernews" checked> Hacker News (RSS)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="setting-item">
+                        <label for="global-newsapi-key">News API Key (for NewsAPI.org)</label>
+                        <input type="text" id="global-newsapi-key" placeholder="Enter NewsAPI key">
+                    </div>
+                    
+                    <h3>Custom RSS Feeds</h3>
+                    <div class="setting-item">
+                        <label>Add Custom RSS Feed</label>
+                        <div class="custom-feed-input">
+                            <input type="text" id="custom-feed-name" placeholder="Feed name">
+                            <input type="text" id="custom-feed-url" placeholder="RSS URL">
+                            <button onclick="addCustomFeed()">Add</button>
+                        </div>
+                        <div id="custom-feeds-list" class="custom-feeds-list">
+                            <!-- Custom feeds will be listed here -->
+                        </div>
+                    </div>
+                    
+                    <h3>Image Sources</h3>
+                    <div class="setting-item">
+                        <label for="global-unsplash-key">Unsplash Access Key</label>
+                        <input type="text" id="global-unsplash-key" placeholder="Enter Unsplash access key">
+                    </div>
+                    <div class="setting-item">
+                        <label for="global-pexels-key">Pexels API Key</label>
+                        <input type="text" id="global-pexels-key" placeholder="Enter Pexels API key">
+                    </div>
+                    
+                    <div class="control-buttons">
+                        <button onclick="saveGlobalSettings()" style="background-color: #34c759;">Save Settings</button>
+                        <button onclick="closeGlobalSettingsModal()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Display Settings Modal -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeSettingsModal()">&times;</span>
+            <h2>Display Settings - <span id="settings-display-name"></span></h2>
+            <div class="modal-body">
+                <div class="settings-form">
+                    <!-- General Settings -->
+                    <h3>Display Orientation</h3>
+                    <div class="setting-item">
+                        <label for="orientation">Orientation Lock</label>
+                        <select id="orientation">
+                            <option value="auto">Auto</option>
+                            <option value="portrait">Portrait Only</option>
+                            <option value="landscape">Landscape Only</option>
+                        </select>
+                    </div>
+                    
+                    <h3>Weather Settings</h3>
+                    <div class="setting-item">
+                        <label for="weather-location">Location</label>
+                        <input type="text" id="weather-location" placeholder="Seattle, WA">
+                    </div>
+                    <div class="setting-item">
+                        <label for="weather-units">Units</label>
+                        <select id="weather-units">
+                            <option value="imperial">Imperial (°F)</option>
+                            <option value="metric">Metric (°C)</option>
+                        </select>
+                    </div>
+                    
+                    <h3>Stock Settings</h3>
+                    <div class="setting-item">
+                        <label for="stock-symbols">Stock Symbols (comma separated)</label>
+                        <input type="text" id="stock-symbols" placeholder="AAPL, GOOGL, MSFT, AMZN, TSLA">
+                        <p class="hint">Select which stocks to track for this display</p>
+                    </div>
+                    
+                    <h3>News Settings</h3>
+                    <div class="setting-item">
+                        <label>News Sources</label>
+                        <div class="checkbox-group" id="display-news-sources">
+                            <!-- Will be populated from global settings -->
+                        </div>
+                        <p class="hint">Select news sources from those configured in global settings</p>
+                    </div>
+                    
+                    <h3>Image Settings</h3>
+                    <div class="setting-item">
+                        <label>Image Sources</label>
+                        <div class="checkbox-group" id="display-image-sources">
+                            <!-- Will be populated from global settings -->
+                        </div>
+                    </div>
+                    
+                    <h3>Content Rotation</h3>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="rotation-enabled" onchange="updateRotationSettings()">
+                            Enable automatic content rotation
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <label for="rotation-interval">Rotation interval (seconds)</label>
+                        <input type="number" id="rotation-interval" min="30" max="3600" value="300">
+                    </div>
+                    
+                    <h3>Content Sequence</h3>
+                    <div class="content-sequence">
+                        <div id="sequence-list" class="sequence-list">
+                            <!-- Content items will be dynamically added here -->
+                        </div>
+                        <p class="hint">Select which content types to display</p>
+                    </div>
+                    
+                    <div class="control-buttons">
+                        <button onclick="saveDisplaySettings()" style="background-color: #34c759;">Save Settings</button>
+                        <button onclick="resetDisplayConfig()" style="background-color: #ff9500;">Reset to Defaults</button>
+                        <button onclick="closeSettingsModal()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
